@@ -54,7 +54,7 @@ async def new_msg_handler(event):
         print(f"[-] Telethon error: {e}")
 
 # ─── WATCHDOG ───
-async def watchdog(app):
+async def watchdog():
     while True:
         try:
             if tg_client and tg_client.is_connected():
@@ -291,17 +291,20 @@ async def load_saved_channels():
         except Exception as e:
             print(f"[-] Could not load {ch.get('link')}: {e}")
 
-async def post_init(app):
-    await init_telethon()
-    asyncio.create_task(watchdog(app))
-
 def main():
     global bot_app
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+
     print("[*] Starting bot...")
-    bot_app = ApplicationBuilder().token(BOT_TOKEN).concurrent_updates(True).post_init(post_init).build()
+    loop.run_until_complete(init_telethon())
+    loop.create_task(watchdog())
+
+    bot_app = ApplicationBuilder().token(BOT_TOKEN).concurrent_updates(True).build()
     bot_app.add_handler(CommandHandler("start", start))
     bot_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     bot_app.add_handler(CallbackQueryHandler(handle_callback))
+
     print("[*] Bot polling start...")
     bot_app.run_polling(drop_pending_updates=True, timeout=30)
 
